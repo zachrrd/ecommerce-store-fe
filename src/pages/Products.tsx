@@ -1,57 +1,79 @@
-import ProductCard from "@/components/ProductCard";
+import { useEffect, useState } from "react";
+import {
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { api } from "@/services/api";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-// Export interface agar bisa digunakan di file lain
-export interface Product {
+type ProductType = {
   id: number;
-  name: string;
-  price: number;
+  title: string;
   description: string;
-  image: string;
 }
 
-// Export dummy data agar ProductDetail bisa membacanya nanti
-export const dummyProducts: Product[] = [
-  { 
-    id: 1, 
-    name: "Minimalist Boxy Hoodie", 
-    price: 350000, 
-    description: "Hoodie berpotongan boxy dengan warna solid yang kalem. Cocok untuk layer harian tanpa terlihat berlebihan.", 
-    image: "https://placehold.co/400x400?text=Boxy+Hoodie" 
-  },
-  { 
-    id: 2, 
-    name: "Classic White Sneakers", 
-    price: 550000, 
-    description: "Sneakers putih bersih tanpa logo mencolok. Desain tak lekang oleh waktu yang pas untuk segala aktivitas.", 
-    image: "https://placehold.co/400x400?text=White+Sneakers" 
-  },
-  { 
-    id: 3, 
-    name: "Canvas Tote Bag", 
-    price: 120000, 
-    description: "Tas kanvas tebal dengan desain simpel dan ruang penyimpanan yang luas untuk barang bawaan esensialmu.", 
-    image: "https://placehold.co/400x400?text=Tote+Bag" 
-  },
-];
-
 export default function Products() {
+  const [products, setProducts] = useState<ProductType[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedProduct, setSelectedProduct] = useState<ProductType | null>(null)
+
+  // FETCH DATA DARI API (Requirement 2)
+  // Menggunakan useEffect untuk memanggil data saat komponen pertama kali di-render.
+  // Proses asynchronous dibungkus dengan try-catch agar error handling lebih aman.
+  useEffect(() => {
+    const fecthData = async () => {
+      try {
+        const res = await api.get("/products")
+        setProducts(res.data)
+      } catch (error) {
+        console.error("Gagal fetch data products!", error);
+      } finally {
+        // Apapun yang terjadi (sukses/gagal), loading dimatikan agar UI bisa merender
+        setLoading(false)
+      }
+    }
+    fecthData()
+  }, [])
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900">All Products</h1>
+    <div className="p-4">
+      <h1 className="text-4xl font-bold mb-4">Products</h1>
+      {loading ? (
+        <p className="text-card">Loading...</p>
+      ):(
       
-      {/* Grid Layout */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {dummyProducts.map((product) => (
-          <ProductCard 
-            key={product.id} 
-            id={product.id}
-            name={product.name}
-            price={product.price}
-            description={product.description}
-            image={product.image}
-          />
+      // GRID LAYOUT & SHADCN UI (Requirement 1)
+      // Menggunakan class Tailwind 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3' 
+      // untuk memastikan katalog produk tetap responsif di berbagai device.
+      <ul className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+        {products.map((product) => (
+          
+          // Komponen Card dan Dialog ini di-import dari ShadCN UI.
+          // Memberikan tampilan yang clean dan estetik secara instan.
+          <Dialog key={product.id}>
+            <DialogTrigger>
+              <Card
+                onClick={() => setSelectedProduct(product)}
+                className="cursor-pointer hover:shadow-md transition"
+              >
+                <CardHeader>
+                  <CardTitle>{product.title}</CardTitle>
+                  <CardDescription className="truncate">{product.description}</CardDescription>
+                </CardHeader>
+              </Card>
+            </DialogTrigger>
+            <DialogContent>
+            <DialogHeader>
+            <DialogTitle>{selectedProduct?.title}</DialogTitle>
+            <DialogDescription>{selectedProduct?.description}</DialogDescription>
+            </DialogHeader>
+            </DialogContent>
+          </Dialog>
         ))}
-      </div>
+      </ul>
+      )}
     </div>
   );
 }
